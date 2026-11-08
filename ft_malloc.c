@@ -26,15 +26,17 @@ enum warning verify_tiny(d_block *tiny) { // mais si j'ai plus d'un bucket tiny 
     if (!tiny)
         return (level = NOEXIST);
     d_block *nav = tiny;
-    while (nav->next_block) {
-        if (free)
+    while (nav) {
+        if (nav->free) // segfault here
             return (level = OK);
         nav = nav->next_block;
     }
+        printf("function called ! \n");
+
     return (level = FULL);
 }
 
-block *find_last_block(d_block *block) {
+d_block *find_last_block(d_block *block) {
     d_block *nav = block;
     while (nav->next_block) {
         nav = nav->next_block;
@@ -44,23 +46,42 @@ block *find_last_block(d_block *block) {
 void *ft_malloc(size_t size)
 {
     enum warning level;
-    switch(size) {
-        case (size <= 16):
+    if (size <= 16) {
+        d_block *result;
             level = verify_tiny(phonebook.tiny);
             if (level == NOEXIST){
-                phonebok.tiny = fetch_tiny();
-                block new_block = {16, false, NULL};
-                *phonebook.tiny = new_block;
-                phonebook.tiny += sizeof(block); // AND ALIGNEMENT ??? 
+                phonebook.tiny = fetch_tiny(); // need error control here
+                d_block *nav = phonebook.tiny;
+                d_block new_block = {16, false, NULL};
+                while (((uptr) nav % alignof(d_block)) != 0)
+                    nav = (d_block*)(((char*)nav) + 1);
+                *nav = new_block;
+                nav ++; 
+                while(((uptr) nav % alignof(max_align_t)) != 0)
+                    nav = (d_block *)((char *)nav + 1);
+                result = nav;
+                nav = (d_block *)((char *) nav + 16);
+                phonebook.tiny->next_block = nav;
+            }
+            else if (level == OK) {
+                d_block *nav = find_last_block(phonebook.tiny);
+                d_block *begin = nav;
+                d_block new_block = {16, false, NULL};
+                while(((uptr) nav % alignof(d_block)) != 0)
+                    nav = (d_block*)(((char*)nav) + 1);
+                *nav = new_block;
+                nav++;
+                while(((uptr)nav % alignof(max_align_t)) != 0)
+                    nav = (d_block *)((char *)nav + 1);
+                result = nav;
+                nav = (d_block *)((char *) nav + 16);
+                begin->next_block = nav;
             }
             else if (level == FULL) {
                 write (2, "ft_malloc: Zone is exhausted !\n", 32);
                 return NULL;
             }
-            block new_block = {16, false, NULL};
-            if () // find a way to check if there is a new block and increment it by n size;
-            (find_last_block(phonebook.tiny))->next_block =  // how do i put my structure here then ? 
-
+            return result;
     }
 }
 //void free(void *ptr);
@@ -73,7 +94,7 @@ int main (int argc, char **argv)
     char *test_adress;
     test_adress = malloc(sizeof(char) * 7);
     strcpy(test_adress, "Hello\n\0");
-    block test;
+    d_block test;
     printf("block is %ld\n", sizeof(test));
     printf("Small is %ld\n", SMALL);
     printf("Large is %ld\n", LARGE);
