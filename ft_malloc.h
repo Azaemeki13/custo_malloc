@@ -6,6 +6,7 @@
     #include <unistd.h>
     #include <sys/syscall.h>
     #include <stdint.h>
+    #include <stdalign.h>
     #define PAGESIZE sysconf(_SC_PAGESIZE)
     #define TINY PAGESIZE
     #define SMALL PAGESIZE*2
@@ -21,6 +22,7 @@
     typedef struct block {
         size_t size;
         bool free;
+        void *given_memory;
         struct block *next_block;
     } d_block;
 

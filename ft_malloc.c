@@ -14,24 +14,25 @@ Et qu'est-ce qui peut provoquer une segfault lorsqu'on accède à de la mémoire
 struct memory phonebook;
 
 void *fetch_tiny() {
-    void *starter = mmap(NULL,TINY, PROT_READ | PROT_WRITE, MAP_ANONYMOUS, -1, 0);
+    void *starter;
+    starter = mmap(NULL, TINY , PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
     if (starter == MAP_FAILED) {
         perror("mmap");
         return NULL;
     }
     return starter;
 }
-enum warning verify_tiny(d_block *tiny) { // mais si j'ai plus d'un bucket tiny ? 
+enum warning verify_tiny(d_block *tiny) {
     enum warning level;
     if (!tiny)
         return (level = NOEXIST);
     d_block *nav = tiny;
+    printf("function called ! \n");
     while (nav) {
-        if (nav->free) // segfault here
+        if (nav->free)
             return (level = OK);
         nav = nav->next_block;
     }
-        printf("function called ! \n");
 
     return (level = FULL);
 }
@@ -49,8 +50,9 @@ void *ft_malloc(size_t size)
     if (size <= 16) {
         d_block *result;
             level = verify_tiny(phonebook.tiny);
-            if (level == NOEXIST){
+            if (level == NOEXIST) {
                 phonebook.tiny = fetch_tiny(); // need error control here
+                printf("Tiny does not exist ! \n.");
                 d_block *nav = phonebook.tiny;
                 d_block new_block = {16, false, NULL};
                 while (((uptr) nav % alignof(d_block)) != 0)
@@ -63,10 +65,10 @@ void *ft_malloc(size_t size)
                 nav = (d_block *)((char *) nav + 16);
                 phonebook.tiny->next_block = nav;
             }
-            else if (level == OK) {
+            else if (level == OK) { // check if when i spam alloc it works
                 d_block *nav = find_last_block(phonebook.tiny);
                 d_block *begin = nav;
-                d_block new_block = {16, false, NULL};
+                d_block new_block = {16, false, NULL, NULL};
                 while(((uptr) nav % alignof(d_block)) != 0)
                     nav = (d_block*)(((char*)nav) + 1);
                 *nav = new_block;
@@ -77,7 +79,7 @@ void *ft_malloc(size_t size)
                 nav = (d_block *)((char *) nav + 16);
                 begin->next_block = nav;
             }
-            else if (level == FULL) {
+            else if (level == FULL) { // check if full works
                 write (2, "ft_malloc: Zone is exhausted !\n", 32);
                 return NULL;
             }
