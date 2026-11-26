@@ -20,21 +20,24 @@ void *fetch_tiny() {
         perror("mmap");
         return NULL;
     }
+    printf("starting adress: %p\n", starter);
     return starter;
 }
-enum warning verify_tiny(d_block *tiny) {
+enum warning verify_tiny(d_block *tiny) { // need to do verify small with different max size and block stride
     enum warning level;
+    size_t max_size = TINY;
+    size_t current_size = 0;
     if (!tiny)
         return (level = NOEXIST);
     d_block *nav = tiny;
-    printf("function called ! \n");
     while (nav) {
-        if (nav->free)
-            return (level = OK);
+        if (!nav->free)
+            current_size += 48; // my block stride, obtained by doing n+1 - n on memory adresses. (let's see if its OK or not later)
         nav = nav->next_block;
     }
-
-    return (level = FULL);
+    if (current_size >= TINY)
+        return (level = FULL);
+    return (level = OK);
 }
 
 d_block *find_last_block(d_block *block) {
@@ -46,13 +49,11 @@ d_block *find_last_block(d_block *block) {
 }
 void *ft_malloc(size_t size)
 {
-    enum warning level;
     if (size <= 16) {
         d_block *result;
-            level = verify_tiny(phonebook.tiny);
+            enum warning level = verify_tiny(phonebook.tiny);
             if (level == NOEXIST) {
                 phonebook.tiny = fetch_tiny(); // need error control here
-                printf("Tiny does not exist ! \n.");
                 d_block *nav = phonebook.tiny;
                 d_block new_block = {16, false, NULL};
                 while (((uptr) nav % alignof(d_block)) != 0)
@@ -64,8 +65,9 @@ void *ft_malloc(size_t size)
                 result = nav;
                 nav = (d_block *)((char *) nav + 16);
                 phonebook.tiny->next_block = nav;
+                printf("Next block: %p\n", nav);
             }
-            else if (level == OK) { // check if when i spam alloc it works
+            else if (level == OK) {
                 d_block *nav = find_last_block(phonebook.tiny);
                 d_block *begin = nav;
                 d_block new_block = {16, false, NULL, NULL};
@@ -79,28 +81,25 @@ void *ft_malloc(size_t size)
                 nav = (d_block *)((char *) nav + 16);
                 begin->next_block = nav;
             }
-            else if (level == FULL) { // check if full works
+            else if (level == FULL) {
                 write (2, "ft_malloc: Zone is exhausted !\n", 32);
                 return NULL;
             }
             return result;
     }
+    /*else if (size > 16 && size <= 32) {
+        enum warning level = verify
+    }*/
 }
 //void free(void *ptr);
 //void *realloc(void *ptr, size_t size);
 
 int main (int argc, char **argv)
 {
-    char *base_adress;
-    base_adress = ft_malloc(sizeof(char) * 7);
-    char *test_adress;
-    test_adress = malloc(sizeof(char) * 7);
-    strcpy(test_adress, "Hello\n\0");
-    d_block test;
-    printf("block is %ld\n", sizeof(test));
-    printf("Small is %ld\n", SMALL);
-    printf("Large is %ld\n", LARGE);
-    printf("My real malloc string is : %s", test_adress);
-    strcpy(base_adress, "Hello\n\0");
-    printf("My first char is : %s", base_adress);
+    char *var1 = ft_malloc(16);
+    char *var2 = ft_malloc(16);
+    char *var3 = ft_malloc(16);
+    printf("Var 1 is: %p\n \
+        Var 2 is: %p\n \
+        Var 3 is: %p\n", var1, var2, var3);
 }
